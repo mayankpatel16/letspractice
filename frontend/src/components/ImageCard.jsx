@@ -1,6 +1,5 @@
 export default function ImageCard({ image, index, onPreview }) {
-  const preview = image.assets?.preview || image.assets?.large_thumb || image.assets?.small_thumb;
-  const previewUrl = preview?.url || '';
+  const previewUrl = image.thumbnail_url || '';
   const description = image.description || 'Untitled Image';
   const keywords = (image.keywords || []).slice(0, 6);
 

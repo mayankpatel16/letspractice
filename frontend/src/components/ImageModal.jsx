@@ -3,16 +3,11 @@ import { useEffect, useCallback } from 'react';
 export default function ImageModal({ image, onClose }) {
   if (!image) return null;
 
-  const preview = image.assets?.preview || image.assets?.huge_thumb || image.assets?.large_thumb;
-  const previewUrl = preview?.url || '';
+  const previewUrl = image.thumbnail_url || '';
   const description = image.description || 'Untitled Image';
   const keywords = image.keywords || [];
   const contributor = image.contributor || {};
-  const shutterstockUrl = `https://www.shutterstock.com/image-photo/${image.id}`;
-
-  // Determine best download URL available
-  const downloadAsset = image.assets?.huge_thumb || image.assets?.preview || image.assets?.large_thumb;
-  const downloadUrl = downloadAsset?.url || '';
+  const shutterstockUrl = `https://www.shutterstock.com/image-photo/${image.imageId}`;
 
   const handleKeyDown = useCallback((e) => {
     if (e.key === 'Escape') onClose();
@@ -29,23 +24,21 @@ export default function ImageModal({ image, onClose }) {
 
   const handleDownload = async (e) => {
     e.preventDefault();
-    if (!downloadUrl) {
-      window.open(shutterstockUrl, '_blank');
-      return;
-    }
     try {
-      const response = await fetch(downloadUrl);
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `shutterstock_${image.id}.jpg`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      window.open(downloadUrl, '_blank');
+      const response = await fetch(`http://localhost:8000/api/images/download/${image.licenseId}`);
+
+      if (!response.ok) {
+        throw new Error("Download failed");
+      }
+
+      const data = await response.json();
+
+      if (data.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Unable to download image");
     }
   };
 
@@ -103,9 +96,9 @@ export default function ImageModal({ image, onClose }) {
 
             {/* Info Grid */}
             <div className="grid grid-cols-2 gap-3 mb-6">
-              <InfoCard label="Image ID" value={image.id} />
+              <InfoCard label="Image ID" value={image.imageId} />
               <InfoCard label="Type" value={image.image_type || image.media_type || 'photo'} />
-              <InfoCard label="Contributor" value={contributor.id || 'Unknown'} />
+              <InfoCard label="Contributor" value={ contributor.id || contributor.name ||'Unknown'}/>
               <InfoCard label="Aspect" value={image.aspect ? Number(image.aspect).toFixed(2) : 'N/A'} />
             </div>
 

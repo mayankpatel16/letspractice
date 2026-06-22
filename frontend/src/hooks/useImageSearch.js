@@ -23,18 +23,15 @@ export function useImageSearch() {
     setPage(currentPage);
 
     try {
-      const data = await searchImages(searchQuery, {
-        ...options,
-        page: currentPage,
-      });
+      const data = await searchImages(searchQuery);
 
-      setImages(data.data || []);
-      setTotalCount(data.total_count || 0);
-      
-      const perPage = options.perPage || 20;
-      setTotalPages(Math.ceil((data.total_count || 0) / perPage));
+      setImages(data || []);
+      setTotalCount(data?.length || 0);
+      setTotalPages(
+        Math.ceil((data?.length || 0) / 20)
+      );
     } catch (err) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || 'Search failed');
       setImages([]);
       setTotalCount(0);
       setTotalPages(0);
@@ -43,15 +40,31 @@ export function useImageSearch() {
     }
   }, []);
 
-  const nextPage = useCallback((searchQuery, options = {}) => {
-    const newPage = page + 1;
-    search(searchQuery, { ...options, page: newPage });
-  }, [page, search]);
+  const nextPage = useCallback(
+    (searchQuery, options = {}) => {
+      const newPage = page + 1;
 
-  const prevPage = useCallback((searchQuery, options = {}) => {
-    const newPage = Math.max(1, page - 1);
-    search(searchQuery, { ...options, page: newPage });
-  }, [page, search]);
+      if (newPage <= totalPages) {
+        search(searchQuery, {
+          ...options,
+          page: newPage,
+        });
+      }
+    },
+    [page, totalPages, search]
+  );
+
+  const prevPage = useCallback(
+    (searchQuery, options = {}) => {
+      const newPage = Math.max(1, page - 1);
+
+      search(searchQuery, {
+        ...options,
+        page: newPage,
+      });
+    },
+    [page, search]
+  );
 
   return {
     images,
